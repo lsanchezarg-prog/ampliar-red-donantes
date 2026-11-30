@@ -215,7 +215,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
 /* embajadores */
 .emb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:28px}
 .emb{padding:16px 18px;border-radius:10px;background:var(--surf);border:1px solid var(--bdr);transition:.15s}
-.emb:hover{border-color:var(--gold)}
+.emb:hover{border-color:var(--gold);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
 .emb-cat{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:7px}
 .emb-name{font-size:15px;font-weight:800;color:var(--fg);margin-bottom:3px}
 .emb-desc{font-size:12px;color:var(--fg2);line-height:1.5}
@@ -472,6 +472,14 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
   </div>
 </div>
 
+
+<!-- VINCULO EMBAJADOR MODAL -->
+<div class="ov" id="ov-emb" onclick="if(event.target===this)closeEmbModal()">
+<div class="modal"><div class="m-hdr"><div><div class="m-company" id="emb-modal-name">—</div><div class="m-rubro" id="emb-modal-cat" style="font-size:12px;color:var(--gold)">—</div></div><button class="m-close" onclick="closeEmbModal()">✕</button></div><div class="m-body"><div class="m-sec-ttl">¿Cómo lo conocés?</div><div class="field"><label>Tu nombre</label><input id="emb-quien" type="text" placeholder="Tu nombre"></div><div class="field"><label>¿Cómo lo conocés / cuál es tu vínculo?</label><textarea id="emb-vinculo" placeholder="Ej: Lo conozco del club de golf..." rows="3"></textarea></div><div class="field"><label>¿Cómo podés conectar a esta persona con FVD?</label><textarea id="emb-como" placeholder="Ej: Puedo presentarlos en un desayuno..." rows="3"></textarea></div><div id="emb-status" style="font-size:13px;color:var(--gold);margin-bottom:8px;display:none"></div><button class="btn-save" onclick="saveVinculo()">Guardar vínculo</button></div></div></div>
+
+<!-- SUGERIR EMBAJADOR MODAL -->
+<div class="ov" id="ov-sugerir" onclick="if(event.target===this)closeSugerirModal()">
+<div class="modal"><div class="m-hdr"><div><div class="m-company">Sugerir embajador</div><div class="m-rubro" style="font-size:12px;color:var(--gold)">Proné una nueva personalidad</div></div><button class="m-close" onclick="closeSugerirModal()">✕</button></div><div class="m-body"><div class="field"><label>Tu nombre</label><input id="sug-quien" type="text" placeholder="Tu nombre"></div><div class="field"><label>Nombre de la persona que sugéris</label><input id="sug-nombre" type="text" placeholder="Nombre y apellido"></div><div class="field"><label>¿Por qué sería un buen embajador?</label><textarea id="sug-por-que" placeholder="Perfil, red de contactos..." rows="3"></textarea></div><div class="field"><label>¿Tenés conexión con esta persona? (opcional)</label><textarea id="sug-conexion" placeholder="Si la conocés o podés facilitarla..." rows="2"></textarea></div><div id="sug-status" style="font-size:13px;color:var(--gold);margin-bottom:8px;display:none"></div><button class="btn-save" onclick="saveSugerencia()">Enviar sugerencia</button></div></div></div>
 <!-- MAIN APP -->
 <div id="app">
   <div class="shell">
@@ -545,6 +553,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
           <p style="font-size:14px;line-height:1.75;color:var(--fg);margin-top:8px"><strong>Vos ponés el contacto. FVD pone la organización, el speaker y el contenido.</strong> Un solo almuerzo puede valer más que cien llamadas frías.</p>
         </div>
         <div class="emb-grid" id="emb-grid"></div>
+<div style="margin-bottom:28px"><button class="btn" onclick="openSugerirEmb()" style="background:var(--gold);color:#fff;border:none;padding:12px 24px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px">+ Sugerir embajador</button></div>
         <div class="model-box">
           <div class="mb-l">💡 El modelo</div>
           <div class="mb-t">El Embajador <strong>pone el nombre y la red.</strong> FVD pone la organización, el speaker y el contenido.<br>
@@ -853,11 +862,15 @@ const EMBAJADORES=[
   {cat:"🎭 Entretenimiento",n:'Gustavo "Lacha" Lazzari',d:"Humorista y conductor. Alta convocatoria popular.",w:"Eventos de alto impacto y llegada masiva"},
   {cat:"🚀 Emprendimiento",n:"Agustín Krevi",d:"Empresario y referente del ecosistema emprendedor. Red con startups, inversores y tech.",w:"Empresas tech y fondos de inversión con RSE"},
 ];
-document.getElementById('emb-grid').innerHTML=EMBAJADORES.map(e=>`
-  <div class="emb"><div class="emb-cat">${e.cat}</div>
+document.getElementById('emb-grid').innerHTML=EMBAJADORES.map((e,i)=>`
+  <div class="emb" onclick="openVinculoEmb(${i})" title="Hacer clic si tenés vínculo con ${e.n}">
+  <div class="emb-cat">${e.cat}</div>
   <div class="emb-name">${e.n}</div>
   <div class="emb-desc">${e.d}</div>
-  <div class="emb-why">→ ${e.w}</div></div>`).join('');
+  <div class="emb-why">→ ${e.w}</div>
+  <div style="margin-top:10px;font-size:11px;color:var(--gold);font-weight:700;opacity:.7">👆 Tocá si lo conocés</div>
+  </div>`).join('');
+loadVinculos();;
 
 // APP TABS
 let curTab=2;
@@ -1141,6 +1154,84 @@ async function copiarMensaje(){
   }
 }
 
+// ---- EMBAJADORES: VÍNCULO ----
+let currentEmbIdx=null;
+function openVinculoEmb(idx){
+  currentEmbIdx=idx;
+  const e=EMBAJADORES[idx];
+  document.getElementById('emb-modal-name').textContent=e.n;
+  document.getElementById('emb-modal-cat').textContent=e.cat;
+  try{const n=localStorage.getItem('fvd_n');if(n)document.getElementById('emb-quien').value=n;}catch(e2){}
+  document.getElementById('emb-vinculo').value='';
+  document.getElementById('emb-como').value='';
+  document.getElementById('emb-status').style.display='none';
+  document.getElementById('ov-emb').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeEmbModal(){
+  document.getElementById('ov-emb').classList.remove('open');
+  document.body.style.overflow='';
+  currentEmbIdx=null;
+}
+
+async function saveVinculo(){
+  const quien=document.getElementById('emb-quien').value.trim();
+  if(!quien){document.getElementById('emb-quien').focus();return;}
+  const vinculo=document.getElementById('emb-vinculo').value.trim();
+  const como=document.getElementById('emb-como').value.trim();
+  if(!vinculo){document.getElementById('emb-vinculo').focus();return;}
+  const st=document.getElementById('emb-status');
+  st.textContent='Guardando…';st.style.display='block';
+  try{
+    try{localStorage.setItem('fvd_n',quien);}catch(e2){}
+    if(db){await db.collection('vinculos_embajadores').add({embajador:EMBAJADORES[currentEmbIdx].n,quien,vinculo,como,createdAt:Date.now()});}
+    st.textContent='✓ ¡Gracias! Tu vínculo fue guardado.';
+    const cards=document.querySelectorAll('.emb');
+    if(cards[currentEmbIdx]){cards[currentEmbIdx].style.borderColor='var(--gold)';cards[currentEmbIdx].style.background='var(--gold-lt)';}
+    setTimeout(()=>closeEmbModal(),1600);
+  }catch(e2){st.textContent='Error al guardar. Intentá de nuevo.';}
+}
+async function loadVinculos(){
+  if(!db) return;
+  try{
+    const snap=await db.collection('vinculos_embajadores').get();
+    if(!snap||snap.empty) return;
+    const names=new Set(snap.docs.map(d=>d.data().embajador));
+    document.querySelectorAll('.emb').forEach((card,i)=>{
+      if(names.has(EMBAJADORES[i].n)){card.style.borderColor='var(--gold)';}
+    });
+  }catch(e2){}
+}
+function openSugerirEmb(){
+  try{const n=localStorage.getItem('fvd_n');if(n)document.getElementById('sug-quien').value=n;}catch(e){}
+  document.getElementById('sug-nombre').value='';
+  document.getElementById('sug-por-que').value='';
+  document.getElementById('sug-conexion').value='';
+  document.getElementById('sug-status').style.display='none';
+  document.getElementById('ov-sugerir').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeSugerirModal(){
+  document.getElementById('ov-sugerir').classList.remove('open');
+  document.body.style.overflow='';
+}
+async function saveSugerencia(){
+  const quien=document.getElementById('sug-quien').value.trim();
+  const nombre=document.getElementById('sug-nombre').value.trim();
+  const porQue=document.getElementById('sug-por-que').value.trim();
+  if(!quien){document.getElementById('sug-quien').focus();return;}
+  if(!nombre){document.getElementById('sug-nombre').focus();return;}
+  if(!porQue){document.getElementById('sug-por-que').focus();return;}
+  const st=document.getElementById('sug-status');
+  st.textContent='Enviando…';st.style.display='block';
+  try{
+    try{localStorage.setItem('fvd_n',quien);}catch(e){}
+    if(db){await db.collection('sugerencias_embajadores').add({quien,nombre,porQue,conexion:document.getElementById('sug-conexion').value.trim(),createdAt:Date.now()});}
+    st.textContent='✓ ¡Gracias! Tu sugerencia fue enviada.';
+    setTimeout(()=>closeSugerirModal(),1600);
+  }catch(e){st.textContent='Error al enviar. Intentá de nuevo.';}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeEmbModal();closeSugerirModal();}});
 // ---- IDA Y VUELTA ----
 let ivUnsub=null;
 function initIdaVuelta(){
