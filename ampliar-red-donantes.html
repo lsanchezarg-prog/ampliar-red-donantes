@@ -300,6 +300,26 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
 .iv-name{padding:9px 11px;border-radius:7px;border:2px solid var(--bdr);background:var(--bg);color:var(--fg);font-size:14px;font-family:inherit;outline:none;transition:.15s}
 .iv-name:focus{border-color:var(--gold)}
 
+/* ---- SUGERENCIAS EMPRESAS ---- */
+.field select{width:100%;padding:9px 11px;border-radius:7px;border:1px solid var(--bdr);background:var(--bg);color:var(--fg);font-size:13px;font-family:inherit;outline:none}
+.field select:focus{border-color:var(--gold)}
+.btn-sug-emp{margin-top:24px;padding:10px 18px;border-radius:8px;background:transparent;color:var(--gold);border:1.5px solid var(--gold);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+.btn-sug-emp:hover{background:var(--gold);color:#fff}
+.sugemp-panel{margin-top:28px;max-width:640px;padding:16px 18px;border-radius:10px;background:rgba(212,163,74,.08);border:1px solid var(--gold-md)}
+.sugemp-card{padding:12px 14px;border-radius:8px;border:1px solid var(--bdr);background:var(--bg);margin-bottom:8px}
+.sugemp-name{font-weight:700;font-size:14px}
+.sugemp-meta{font-size:12px;color:var(--fg2);margin-top:3px}
+.sugemp-why{font-size:13px;margin-top:6px;line-height:1.5}
+.sugemp-act{display:flex;gap:8px;margin-top:10px}
+.btn-ok{padding:6px 14px;border-radius:7px;background:#2e7d32;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer}
+.btn-no{padding:6px 14px;border-radius:7px;background:transparent;color:#c62828;border:1.5px solid #c62828;font-size:12px;font-weight:700;cursor:pointer}
+.btn-ok:disabled,.btn-no:disabled{opacity:.45;cursor:not-allowed}
+.sugemp-st{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:20px;margin-left:6px;vertical-align:middle}
+.sugemp-st.pendiente{background:rgba(212,163,74,.18);color:var(--gold)}
+.sugemp-st.aprobada{background:rgba(46,125,50,.15);color:#2e7d32}
+.sugemp-st.rechazada{background:rgba(198,40,40,.12);color:#c62828}
+.sugemp-hist-btn{background:none;border:none;color:var(--gold);font-size:12px;font-weight:700;cursor:pointer;padding:0;margin-top:6px;font-family:inherit}
+
 /* ---- CONTACTOS ADMIN ---- */
 .ctc-section{margin-bottom:16px;padding:14px 16px;border-radius:10px;background:rgba(212,163,74,.08);border:1px solid var(--gold-md)}
 .ctc-ttl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
@@ -481,6 +501,17 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
 <div class="ov" id="ov-sugerir" onclick="if(event.target===this)closeSugerirModal()">
 <div class="modal"><div class="m-hdr"><div><div class="m-company">Sugerir embajador</div><div class="m-rubro" style="font-size:12px;color:var(--gold)">Proné una nueva personalidad</div></div><button class="m-close" onclick="closeSugerirModal()">✕</button></div><div class="m-body"><div class="field"><label>Tu nombre</label><input id="sug-quien" type="text" placeholder="Tu nombre"></div><div class="field"><label>Nombre de la persona que sugéris</label><input id="sug-nombre" type="text" placeholder="Nombre y apellido"></div><div class="field"><label>¿Por qué sería un buen embajador?</label><textarea id="sug-por-que" placeholder="Perfil, red de contactos..." rows="3"></textarea></div><div class="field"><label>¿Tenés conexión con esta persona? (opcional)</label><textarea id="sug-conexion" placeholder="Si la conocés o podés facilitarla..." rows="2"></textarea></div><div id="sug-status" style="font-size:13px;color:var(--gold);margin-bottom:8px;display:none"></div><button class="btn-save" onclick="saveSugerencia()">Enviar sugerencia</button></div></div></div>
 <!-- MAIN APP -->
+<!-- SUGERIR EMPRESA MODAL -->
+<div class="ov" id="ov-sugemp" onclick="if(event.target===this)closeSugEmp()">
+<div class="modal"><div class="m-hdr"><div><div class="m-company">Sugerir empresa nueva</div><div class="m-rubro" style="font-size:12px;color:var(--gold)">Luis la revisa y, si la aprueba, se suma a la lista</div></div><button class="m-close" onclick="closeSugEmp()">✕</button></div><div class="m-body">
+<div class="field"><label>Nombre de la empresa</label><input id="sugemp-nombre" type="text" placeholder="Ej: Acme SA"></div>
+<div class="field"><label>Categoría</label><select id="sugemp-rubro"></select></div>
+<div class="field"><label>¿Por qué la sugerís? (opcional)</label><textarea id="sugemp-porque" rows="3" placeholder="Ej: Fabrican pisos, tienen programa de RSE, conozco al gerente…"></textarea></div>
+<div class="field"><label>Tu nombre</label><input id="sugemp-quien" type="text" placeholder="Tu nombre"></div>
+<div id="sugemp-status" style="font-size:13px;color:var(--gold);margin-bottom:8px;display:none"></div>
+<button class="btn-save" id="sugemp-btn" onclick="saveSugEmp()">Enviar sugerencia</button>
+</div></div></div>
+
 <div id="app">
   <div class="shell">
     <nav class="topbar">
@@ -527,10 +558,19 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
       <!-- EMPRESAS TAB -->
       <div class="slide active" id="t2">
         <div class="eyebrow">Bloque de trabajo</div>
-        <div class="h1"><span class="acc">128 empresas</span> para contactar</div>
+        <div class="h1"><span class="acc" id="emp-total">128 empresas</span> para contactar</div>
         <div class="sub">Hacé clic en cualquier empresa para abrir su ficha y sumar tu compromiso.</div>
         <div class="rnav" id="rnav"></div>
         <div id="rcont"></div>
+        <!-- SUGERIR EMPRESA (todos) -->
+        <button class="btn-sug-emp" onclick="openSugEmp()">💡 Sugerir empresa nueva</button>
+        <!-- ADMIN: Empresas sugeridas -->
+        <div id="sugemp-panel" class="sugemp-panel" style="display:none">
+          <div class="ctc-ttl">💡 Empresas sugeridas · <span id="sugemp-count">0</span> pendientes</div>
+          <div id="sugemp-pend"><div style="color:var(--fg2);font-size:12px">Cargando…</div></div>
+          <button class="sugemp-hist-btn" id="sugemp-hist-btn" onclick="toggleSugEmpHist()">Ver historial ▾</button>
+          <div id="sugemp-hist" style="display:none;margin-top:10px"></div>
+        </div>
         <!-- ADMIN: Agregar empresa -->
         <div id="add-empresa-section" style="display:none;margin-top:28px;max-width:480px;padding:16px 18px;border-radius:10px;background:rgba(212,163,74,.08);border:1px solid var(--gold-md)">
           <div class="ctc-ttl">➕ Agregar empresa a la lista</div>
@@ -799,8 +839,13 @@ function slugify(s){return s.replace(/[^a-z0-9]/gi,'_').toLowerCase();}
 function renderEmpresas(){
   const rnav=document.getElementById('rnav');
   const rcont=document.getElementById('rcont');
-  let first=true;
+  rnav.innerHTML=''; rcont.innerHTML='';
+  RUBRO_KEYS=Object.keys(EMPRESAS);
+  const selR=RUBRO_KEYS[curRubroIdx]||RUBRO_KEYS[0];
+  let total=0;
   for(const [rubro,{c,l}] of Object.entries(EMPRESAS)){
+    total+=l.length;
+    const first=(rubro===selR);
     const btn=document.createElement('button');
     btn.className='rnav-btn'+(first?' sel':'');
     btn.textContent=rubro; btn.dataset.r=rubro;
@@ -821,11 +866,19 @@ function renderEmpresas(){
         <span class="emp-arr">→</span></div>`;
     }).join('')}</div>`;
     rcont.appendChild(sec);
-    first=false;
   }
+  const t=document.getElementById('emp-total'); if(t) t.textContent=total+' empresas';
+  applyBadges();
 }
-const RUBRO_KEYS = Object.keys(EMPRESAS);
+let RUBRO_KEYS = Object.keys(EMPRESAS);
 let curRubroIdx = 0;
+let badgeCounts = {};
+function applyBadges(){
+  Object.entries(badgeCounts).forEach(([id,n])=>{
+    const b=document.getElementById('badge_'+id);
+    if(b){b.textContent=n;b.classList.toggle('show',n>0);}
+  });
+}
 function selRubro(r){
   curRubroIdx = RUBRO_KEYS.indexOf(r);
   document.querySelectorAll('.rnav-btn').forEach(b=>b.classList.toggle('sel',b.dataset.r===r));
@@ -952,7 +1005,7 @@ async function saveReferido(){
 }
 
 // ---- DB / FICHAS ----
-let db=null;
+var db=null;
 let fichaUnsub=null;
 let currentId=null;
 let canWrite=true;
@@ -963,19 +1016,17 @@ function initDb(){
     db.collection('fichas').onSnapshot(snap=>{
       const counts={};
       snap.docs.forEach(d=>{const c=d.data();counts[c.company]=(counts[c.company]||0)+1;});
-      Object.entries(counts).forEach(([id,n])=>{
-        const b=document.getElementById('badge_'+id);
-        if(b){b.textContent=n;b.classList.toggle('show',n>0);}
-      });
+      badgeCounts=counts;
+      applyBadges();
     });
     // Load extra companies added by admin
     db.collection('empresas_extra').orderBy('createdAt').onSnapshot(snap=>{
       snap.docs.forEach(d=>{
         const e=d.data();
+        if(!e.nombre) return;
         const rubro=e.rubro||'Otras';
-        if(!EMPRESAS[rubro]) EMPRESAS[rubro]=[];
-        const existing=EMPRESAS[rubro].find(x=>x.id===d.id);
-        if(!existing) EMPRESAS[rubro].push({id:d.id,n:e.nombre,r:rubro});
+        if(!EMPRESAS[rubro]) EMPRESAS[rubro]={c:'#888888',l:[]};
+        if(!EMPRESAS[rubro].l.includes(e.nombre)) EMPRESAS[rubro].l.push(e.nombre);
       });
       renderEmpresas();
       updateRubroNav();
@@ -983,7 +1034,7 @@ function initDb(){
   }catch(e){showBanner(true);}
 }
 // Show admin-only UI if owner (tab + empresa section shown in launchApp)
-if(isOwner){ document.getElementById('tab-iv').style.display=''; }
+if(isOwner){ document.getElementById('tab-iv').style.display=''; document.getElementById('sugemp-panel').style.display='block'; }
 async function agregarEmpresa(){
   const nombre=document.getElementById('nueva-empresa').value.trim();
   const rubro=document.getElementById('nueva-rubro').value.trim();
@@ -1232,6 +1283,94 @@ async function saveSugerencia(){
   }catch(e){st.textContent='Error al enviar. Intentá de nuevo.';}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeEmbModal();closeSugerirModal();}});
+// ---- SUGERENCIAS DE EMPRESAS ----
+// Estados: pendiente / aprobada / rechazada  (colección: sugerencias_empresas)
+function empresaExiste(nombre){
+  const n=nombre.trim().toLowerCase();
+  return Object.entries(EMPRESAS).find(([r,{l}])=>l.some(x=>x.toLowerCase()===n));
+}
+function openSugEmp(){
+  const sel=document.getElementById('sugemp-rubro');
+  sel.innerHTML='<option value="">Elegí una categoría…</option>'+Object.keys(EMPRESAS).map(r=>`<option value="${escH(r)}">${escH(r)}</option>`).join('');
+  const cur=RUBRO_KEYS[curRubroIdx]; if(cur) sel.value=cur;
+  try{const n=localStorage.getItem('fvd_n');if(n)document.getElementById('sugemp-quien').value=n;}catch(e){}
+  document.getElementById('sugemp-nombre').value='';
+  document.getElementById('sugemp-porque').value='';
+  document.getElementById('sugemp-status').style.display='none';
+  document.getElementById('sugemp-btn').disabled=false;
+  document.getElementById('ov-sugemp').classList.add('open');
+  document.body.style.overflow='hidden';
+  setTimeout(()=>document.getElementById('sugemp-nombre').focus(),50);
+}
+function closeSugEmp(){
+  document.getElementById('ov-sugemp').classList.remove('open');
+  document.body.style.overflow='';
+}
+async function saveSugEmp(){
+  const nombre=document.getElementById('sugemp-nombre').value.trim();
+  const rubro=document.getElementById('sugemp-rubro').value;
+  const porQue=document.getElementById('sugemp-porque').value.trim();
+  const quien=document.getElementById('sugemp-quien').value.trim();
+  const st=document.getElementById('sugemp-status');
+  if(!nombre){document.getElementById('sugemp-nombre').focus();return;}
+  if(!rubro){document.getElementById('sugemp-rubro').focus();return;}
+  const ya=empresaExiste(nombre);
+  if(ya){st.textContent='⚠️ "'+nombre+'" ya está en la lista ('+ya[0]+').';st.style.display='block';return;}
+  if(!db){st.textContent='Sin conexión a la base de datos.';st.style.display='block';return;}
+  const btn=document.getElementById('sugemp-btn');
+  btn.disabled=true; st.textContent='Enviando…'; st.style.display='block';
+  try{
+    if(quien){try{localStorage.setItem('fvd_n',quien);}catch(e){}}
+    await db.collection('sugerencias_empresas').add({nombre,rubro,porQue,quien,estado:'pendiente',createdAt:Date.now()});
+    st.textContent='✓ ¡Gracias! Tu sugerencia quedó pendiente de aprobación.';
+    setTimeout(()=>closeSugEmp(),1800);
+  }catch(e){st.textContent='Error al enviar. Intentá de nuevo.';btn.disabled=false;}
+}
+let sugEmpUnsub=null, sugEmpDocs=[];
+function initSugEmpAdmin(){
+  if(!isOwner||!db||sugEmpUnsub) return;
+  sugEmpUnsub=db.collection('sugerencias_empresas').onSnapshot(snap=>{
+    sugEmpDocs=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    renderSugEmp();
+  },err=>{document.getElementById('sugemp-pend').innerHTML='<div style="color:#c62828;font-size:12px">No se pudieron cargar las sugerencias.</div>';});
+}
+function fmtFecha(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});}
+function sugEmpCard(s,withActions){
+  return `<div class="sugemp-card">
+    <div class="sugemp-name">${escH(s.nombre||'')}<span class="sugemp-st ${s.estado}">${escH(s.estado||'')}</span></div>
+    <div class="sugemp-meta">${escH(s.rubro||'')}${s.quien?' · sugerida por '+escH(s.quien):''} · ${fmtFecha(s.createdAt)}${s.resueltoAt?' · resuelta '+fmtFecha(s.resueltoAt):''}</div>
+    ${s.porQue?`<div class="sugemp-why">${escH(s.porQue)}</div>`:''}
+    ${withActions?`<div class="sugemp-act">
+      <button class="btn-ok" onclick="resolverSugEmp('${s.id}','aprobada',this)">✓ Aprobar</button>
+      <button class="btn-no" onclick="resolverSugEmp('${s.id}','rechazada',this)">✕ Rechazar</button></div>`:''}
+  </div>`;
+}
+function renderSugEmp(){
+  const pend=sugEmpDocs.filter(s=>s.estado==='pendiente');
+  const hist=sugEmpDocs.filter(s=>s.estado!=='pendiente');
+  document.getElementById('sugemp-count').textContent=pend.length;
+  document.getElementById('sugemp-pend').innerHTML=pend.length?pend.map(s=>sugEmpCard(s,true)).join(''):'<div style="color:var(--fg2);font-size:12px">No hay sugerencias pendientes.</div>';
+  document.getElementById('sugemp-hist').innerHTML=hist.length?hist.map(s=>sugEmpCard(s,false)).join(''):'<div style="color:var(--fg2);font-size:12px">Todavía no hay sugerencias resueltas.</div>';
+  document.getElementById('sugemp-hist-btn').textContent=(document.getElementById('sugemp-hist').style.display==='none'?'Ver historial ▾':'Ocultar historial ▴')+' ('+hist.length+')';
+}
+function toggleSugEmpHist(){
+  const h=document.getElementById('sugemp-hist');
+  h.style.display=h.style.display==='none'?'block':'none';
+  renderSugEmp();
+}
+async function resolverSugEmp(id,estado,btn){
+  if(!isOwner||!db) return;
+  const s=sugEmpDocs.find(x=>x.id===id); if(!s) return;
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    if(estado==='aprobada' && !empresaExiste(s.nombre)){
+      await db.collection('empresas_extra').add({nombre:s.nombre,rubro:s.rubro||'Otras',createdAt:Date.now(),sugerenciaId:id});
+    }
+    await db.collection('sugerencias_empresas').doc(id).update({estado,resueltoAt:Date.now()});
+  }catch(e){alert('Error al actualizar la sugerencia.');btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=false);}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSugEmp();});
+
 // ---- IDA Y VUELTA ----
 let ivUnsub=null;
 function initIdaVuelta(){
@@ -1272,6 +1411,8 @@ async function saveIdaVuelta(){
 document.getElementById('app').style.display='none';
 
 initDb();
+initSugEmpAdmin();
+loadVinculos();
 </script>
 </body>
 </html>
