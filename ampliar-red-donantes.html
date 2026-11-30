@@ -1393,13 +1393,20 @@ function initSugEmpAdmin(){
   },err=>{document.getElementById('sugemp-pend').innerHTML='<div style="color:#c62828;font-size:12px">No se pudieron cargar las sugerencias.</div>';});
 }
 function fmtFecha(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});}
+const MOTIVOS_OK=['No está en Salesforce, avanzá','Está en Salesforce pero sin actividad reciente, avanzá'];
+const MOTIVOS_NO=['Ya es donante activo en Salesforce','Ya fue contactada antes','No es un rubro interesante','Ya la analizamos antes','Empresa muy chica o sin operación en Argentina'];
 function sugEmpCard(s,withActions){
   return `<div class="sugemp-card">
     <div class="sugemp-name">${escH(s.nombre||'')}<span class="sugemp-st ${s.estado}">${escH(s.estado||'')}</span></div>
     <div class="sugemp-meta">${escH(s.rubro||'')}${s.quien?' · sugerida por '+escH(s.quien):''} · ${fmtFecha(s.createdAt)}${s.resueltoAt?' · resuelta '+fmtFecha(s.resueltoAt):''}</div>
     ${s.porQue?`<div class="sugemp-why">${escH(s.porQue)}</div>`:''}
     ${s.nota?`<div class="sugemp-nota-txt">📝 ${escH(s.nota)}</div>`:''}
-    ${withActions?`<input class="sugemp-nota" id="nota_${s.id}" type="text" placeholder="Nota para Mateo (opcional, ej: ya es donante en Salesforce)">
+    ${withActions?`<select class="sugemp-nota" onchange="if(this.value){document.getElementById('nota_${s.id}').value=this.value;this.value='';}">
+      <option value="">Motivo rápido…</option>
+      <optgroup label="Para aprobar">${MOTIVOS_OK.map(m=>`<option>${escH(m)}</option>`).join('')}</optgroup>
+      <optgroup label="Para rechazar">${MOTIVOS_NO.map(m=>`<option>${escH(m)}</option>`).join('')}</optgroup>
+    </select>
+    <input class="sugemp-nota" id="nota_${s.id}" type="text" placeholder="Nota para Mateo (elegí un motivo o escribí uno)">
     <div class="sugemp-act">
       <button class="btn-ok" onclick="resolverSugEmp('${s.id}','aprobada',this)">✓ Aprobar</button>
       <button class="btn-no" onclick="resolverSugEmp('${s.id}','rechazada',this)">✕ Rechazar</button></div>`:''}
