@@ -318,6 +318,14 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
 .sugemp-st.pendiente{background:rgba(212,163,74,.18);color:var(--gold)}
 .sugemp-st.aprobada{background:rgba(46,125,50,.15);color:#2e7d32}
 .sugemp-st.rechazada{background:rgba(198,40,40,.12);color:#c62828}
+.sugemp-help{font-size:12px;color:var(--fg2);margin:-4px 0 10px;line-height:1.5}
+.sugemp-nota{width:100%;margin-top:8px;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--bg);color:var(--fg);font-size:12px;font-family:inherit;outline:none}
+.sugemp-nota-txt{font-size:12px;margin-top:6px;padding:6px 9px;border-radius:6px;background:var(--gold-lt);border-left:3px solid var(--gold)}
+.sugemp-bulk{margin-top:16px;padding-top:14px;border-top:1px dashed var(--gold-md);display:flex;flex-direction:column;gap:8px}
+.sugemp-bulk-ttl{font-size:12px;font-weight:700;color:var(--gold)}
+.sugemp-bulk textarea,.sugemp-bulk input,.sugemp-bulk select{width:100%;padding:8px 11px;border-radius:7px;border:1px solid var(--bdr);background:var(--bg);color:var(--fg);font-size:13px;font-family:inherit;outline:none;box-sizing:border-box}
+.sugemp-bulk-row{display:flex;gap:8px}
+.sugemp-bulk-st{font-size:12px;color:var(--gold);min-height:14px}
 .sugemp-hist-btn{background:none;border:none;color:var(--gold);font-size:12px;font-weight:700;cursor:pointer;padding:0;margin-top:6px;font-family:inherit}
 
 /* ---- CONTACTOS ADMIN ---- */
@@ -560,17 +568,29 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
         <div class="eyebrow">Bloque de trabajo</div>
         <div class="h1"><span class="acc" id="emp-total">128 empresas</span> para contactar</div>
         <div class="sub">Hacé clic en cualquier empresa para abrir su ficha y sumar tu compromiso.</div>
+        <!-- EQUIPO (admin + colaborador): lista de revisión -->
+        <div id="sugemp-panel" class="sugemp-panel" style="display:none">
+          <div class="ctc-ttl">📋 Empresas a revisar en Salesforce · <span id="sugemp-count">0</span> pendientes</div>
+          <div class="sugemp-help" id="sugemp-help"></div>
+          <div id="sugemp-pend"><div style="color:var(--fg2);font-size:12px">Cargando…</div></div>
+          <button class="sugemp-hist-btn" id="sugemp-hist-btn" onclick="toggleSugEmpHist()">Ver historial ▾</button>
+          <div id="sugemp-hist" style="display:none;margin-top:10px"></div>
+          <div class="sugemp-bulk">
+            <div class="sugemp-bulk-ttl">➕ Cargar empresas para revisar</div>
+            <textarea id="bulk-nombres" rows="4" placeholder="Una empresa por línea. Ej:&#10;Cilux SA&#10;Acme Pisos"></textarea>
+            <div class="sugemp-bulk-row">
+              <select id="bulk-rubro"></select>
+              <input id="bulk-quien" type="text" placeholder="Tu nombre">
+            </div>
+            <input id="bulk-porque" type="text" placeholder="Comentario (opcional, se aplica a todas)">
+            <button class="btn-sm" id="bulk-btn" onclick="cargarBulk()">Enviar a revisión</button>
+            <div id="bulk-status" class="sugemp-bulk-st"></div>
+          </div>
+        </div>
         <div class="rnav" id="rnav"></div>
         <div id="rcont"></div>
         <!-- SUGERIR EMPRESA (todos) -->
         <button class="btn-sug-emp" onclick="openSugEmp()">💡 Sugerir empresa nueva</button>
-        <!-- ADMIN: Empresas sugeridas -->
-        <div id="sugemp-panel" class="sugemp-panel" style="display:none">
-          <div class="ctc-ttl">💡 Empresas sugeridas · <span id="sugemp-count">0</span> pendientes</div>
-          <div id="sugemp-pend"><div style="color:var(--fg2);font-size:12px">Cargando…</div></div>
-          <button class="sugemp-hist-btn" id="sugemp-hist-btn" onclick="toggleSugEmpHist()">Ver historial ▾</button>
-          <div id="sugemp-hist" style="display:none;margin-top:10px"></div>
-        </div>
         <!-- ADMIN: Agregar empresa -->
         <div id="add-empresa-section" style="display:none;margin-top:28px;max-width:480px;padding:16px 18px;border-radius:10px;background:rgba(212,163,74,.08);border:1px solid var(--gold-md)">
           <div class="ctc-ttl">➕ Agregar empresa a la lista</div>
@@ -637,7 +657,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
       <div class="slide" id="t5">
         <div class="eyebrow">Canal interno</div>
         <div class="h1">Ida y <span class="acc">Vuelta</span></div>
-        <div class="sub">Canal privado entre Luis y Mateo. Solo visible con acceso de administrador.</div>
+        <div class="sub">Canal privado entre Luis y Mateo. Solo visible con acceso de administrador o colaborador.</div>
         <div style="max-width:640px">
           <div id="iv-list" style="margin-bottom:16px"><div style="color:var(--fg2);font-size:13px">Cargando mensajes…</div></div>
           <div class="iv-compose">
@@ -765,10 +785,8 @@ function launchApp(){
     if(n) document.getElementById('f-nombre').value = n;
   }catch(e){}
   // Show admin-only add empresa section
-  if(isOwner){
-    const s=document.getElementById('add-empresa-section');
-    if(s) s.style.display='block';
-  }
+  // (carga directa reemplazada por la lista de revisión)
+  if(canTeam){ fillRubroSelect(document.getElementById('bulk-rubro')); try{const n=localStorage.getItem('fvd_n');if(n)document.getElementById('bulk-quien').value=n;}catch(e){} }
 }
 
 // Restore name on load
@@ -868,6 +886,7 @@ function renderEmpresas(){
     rcont.appendChild(sec);
   }
   const t=document.getElementById('emp-total'); if(t) t.textContent=total+' empresas';
+  try{ if(canTeam) fillRubroSelect(document.getElementById('bulk-rubro')); }catch(e){}
   applyBadges();
 }
 let RUBRO_KEYS = Object.keys(EMPRESAS);
@@ -948,7 +967,7 @@ function goTab(i){
 document.addEventListener('keydown',e=>{
   if(document.getElementById('ov').classList.contains('open')) return;
   if(document.getElementById('ob').style.display==='none'||document.getElementById('ob').classList.contains('exit')){
-    const maxTab = isOwner ? 5 : 4;
+    const maxTab = canTeam ? 5 : 4;
     if(e.key==='ArrowRight') goTab(Math.min(curTab+1,maxTab));
     if(e.key==='ArrowLeft')  goTab(Math.max(curTab-1,0));
   }
@@ -1009,7 +1028,10 @@ var db=null;
 let fichaUnsub=null;
 let currentId=null;
 let canWrite=true;
-const isOwner=new URLSearchParams(window.location.search).get('admin')==='FVD2025';
+const _qs=new URLSearchParams(window.location.search);
+const isOwner=_qs.get('admin')==='FVD2025';          // Luis: administrador
+const isColab=!isOwner && _qs.get('colab')==='MATEO2026'; // Mateo: colaborador
+const canTeam=isOwner||isColab;                       // ve Ida y Vuelta y la lista de revisión
 function initDb(){
   try{
     db=firebase.firestore();
@@ -1034,7 +1056,7 @@ function initDb(){
   }catch(e){showBanner(true);}
 }
 // Show admin-only UI if owner (tab + empresa section shown in launchApp)
-if(isOwner){ document.getElementById('tab-iv').style.display=''; document.getElementById('sugemp-panel').style.display='block'; }
+if(canTeam){ document.getElementById('tab-iv').style.display=''; document.getElementById('sugemp-panel').style.display='block'; }
 async function agregarEmpresa(){
   const nombre=document.getElementById('nueva-empresa').value.trim();
   const rubro=document.getElementById('nueva-rubro').value.trim();
@@ -1289,9 +1311,44 @@ function empresaExiste(nombre){
   const n=nombre.trim().toLowerCase();
   return Object.entries(EMPRESAS).find(([r,{l}])=>l.some(x=>x.toLowerCase()===n));
 }
+function fillRubroSelect(sel){
+  if(!sel) return;
+  const prev=sel.value;
+  sel.innerHTML='<option value="">Elegí una categoría…</option>'+Object.keys(EMPRESAS).map(r=>`<option value="${escH(r)}">${escH(r)}</option>`).join('');
+  if(prev) sel.value=prev;
+}
+function yaPendiente(nombre){
+  const n=nombre.trim().toLowerCase();
+  return sugEmpDocs.some(s=>s.estado==='pendiente'&&(s.nombre||'').toLowerCase()===n);
+}
+async function cargarBulk(){
+  const st=document.getElementById('bulk-status');
+  const rubro=document.getElementById('bulk-rubro').value;
+  const quien=document.getElementById('bulk-quien').value.trim();
+  const porQue=document.getElementById('bulk-porque').value.trim();
+  const nombres=[...new Set(document.getElementById('bulk-nombres').value.split('\n').map(x=>x.trim()).filter(Boolean))];
+  if(!nombres.length){document.getElementById('bulk-nombres').focus();return;}
+  if(!rubro){document.getElementById('bulk-rubro').focus();st.textContent='Elegí una categoría.';return;}
+  if(!db){st.textContent='Sin conexión a la base de datos.';return;}
+  const btn=document.getElementById('bulk-btn'); btn.disabled=true; st.textContent='Enviando…';
+  if(quien){try{localStorage.setItem('fvd_n',quien);}catch(e){}}
+  let ok=0; const salteadas=[];
+  try{
+    for(const nombre of nombres){
+      const ya=empresaExiste(nombre);
+      if(ya){salteadas.push(nombre+' (ya está en '+ya[0]+')');continue;}
+      if(yaPendiente(nombre)){salteadas.push(nombre+' (ya está pendiente)');continue;}
+      await db.collection('sugerencias_empresas').add({nombre,rubro,porQue,quien,estado:'pendiente',createdAt:Date.now()});
+      ok++;
+    }
+    document.getElementById('bulk-nombres').value='';
+    st.textContent='✓ '+ok+' enviada'+(ok===1?'':'s')+' a revisión'+(salteadas.length?' · Salteadas: '+salteadas.join(', '):'');
+  }catch(e){st.textContent='Error al enviar ('+ok+' cargadas). Intentá de nuevo.';}
+  btn.disabled=false;
+}
 function openSugEmp(){
   const sel=document.getElementById('sugemp-rubro');
-  sel.innerHTML='<option value="">Elegí una categoría…</option>'+Object.keys(EMPRESAS).map(r=>`<option value="${escH(r)}">${escH(r)}</option>`).join('');
+  fillRubroSelect(sel); sel.value='';
   const cur=RUBRO_KEYS[curRubroIdx]; if(cur) sel.value=cur;
   try{const n=localStorage.getItem('fvd_n');if(n)document.getElementById('sugemp-quien').value=n;}catch(e){}
   document.getElementById('sugemp-nombre').value='';
@@ -1316,6 +1373,7 @@ async function saveSugEmp(){
   if(!rubro){document.getElementById('sugemp-rubro').focus();return;}
   const ya=empresaExiste(nombre);
   if(ya){st.textContent='⚠️ "'+nombre+'" ya está en la lista ('+ya[0]+').';st.style.display='block';return;}
+  if(yaPendiente(nombre)){st.textContent='⚠️ "'+nombre+'" ya está pendiente de revisión.';st.style.display='block';return;}
   if(!db){st.textContent='Sin conexión a la base de datos.';st.style.display='block';return;}
   const btn=document.getElementById('sugemp-btn');
   btn.disabled=true; st.textContent='Enviando…'; st.style.display='block';
@@ -1328,7 +1386,7 @@ async function saveSugEmp(){
 }
 let sugEmpUnsub=null, sugEmpDocs=[];
 function initSugEmpAdmin(){
-  if(!isOwner||!db||sugEmpUnsub) return;
+  if(!canTeam||!db||sugEmpUnsub) return;
   sugEmpUnsub=db.collection('sugerencias_empresas').onSnapshot(snap=>{
     sugEmpDocs=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
     renderSugEmp();
@@ -1340,7 +1398,9 @@ function sugEmpCard(s,withActions){
     <div class="sugemp-name">${escH(s.nombre||'')}<span class="sugemp-st ${s.estado}">${escH(s.estado||'')}</span></div>
     <div class="sugemp-meta">${escH(s.rubro||'')}${s.quien?' · sugerida por '+escH(s.quien):''} · ${fmtFecha(s.createdAt)}${s.resueltoAt?' · resuelta '+fmtFecha(s.resueltoAt):''}</div>
     ${s.porQue?`<div class="sugemp-why">${escH(s.porQue)}</div>`:''}
-    ${withActions?`<div class="sugemp-act">
+    ${s.nota?`<div class="sugemp-nota-txt">📝 ${escH(s.nota)}</div>`:''}
+    ${withActions?`<input class="sugemp-nota" id="nota_${s.id}" type="text" placeholder="Nota para Mateo (opcional, ej: ya es donante en Salesforce)">
+    <div class="sugemp-act">
       <button class="btn-ok" onclick="resolverSugEmp('${s.id}','aprobada',this)">✓ Aprobar</button>
       <button class="btn-no" onclick="resolverSugEmp('${s.id}','rechazada',this)">✕ Rechazar</button></div>`:''}
   </div>`;
@@ -1349,7 +1409,10 @@ function renderSugEmp(){
   const pend=sugEmpDocs.filter(s=>s.estado==='pendiente');
   const hist=sugEmpDocs.filter(s=>s.estado!=='pendiente');
   document.getElementById('sugemp-count').textContent=pend.length;
-  document.getElementById('sugemp-pend').innerHTML=pend.length?pend.map(s=>sugEmpCard(s,true)).join(''):'<div style="color:var(--fg2);font-size:12px">No hay sugerencias pendientes.</div>';
+  document.getElementById('sugemp-help').textContent=isOwner
+    ?'Chequeá cada empresa en Salesforce y aprobala (pasa a la lista principal) o rechazala. La nota la ve Mateo.'
+    :'Las empresas que cargues quedan pendientes hasta que Luis las chequee en Salesforce. Acá ves cómo quedó cada una.';
+  document.getElementById('sugemp-pend').innerHTML=pend.length?pend.map(s=>sugEmpCard(s,isOwner)).join(''):'<div style="color:var(--fg2);font-size:12px">No hay empresas pendientes.</div>';
   document.getElementById('sugemp-hist').innerHTML=hist.length?hist.map(s=>sugEmpCard(s,false)).join(''):'<div style="color:var(--fg2);font-size:12px">Todavía no hay sugerencias resueltas.</div>';
   document.getElementById('sugemp-hist-btn').textContent=(document.getElementById('sugemp-hist').style.display==='none'?'Ver historial ▾':'Ocultar historial ▴')+' ('+hist.length+')';
 }
@@ -1366,7 +1429,9 @@ async function resolverSugEmp(id,estado,btn){
     if(estado==='aprobada' && !empresaExiste(s.nombre)){
       await db.collection('empresas_extra').add({nombre:s.nombre,rubro:s.rubro||'Otras',createdAt:Date.now(),sugerenciaId:id});
     }
-    await db.collection('sugerencias_empresas').doc(id).update({estado,resueltoAt:Date.now()});
+    const notaEl=document.getElementById('nota_'+id);
+    const nota=notaEl?notaEl.value.trim():'';
+    await db.collection('sugerencias_empresas').doc(id).update(nota?{estado,resueltoAt:Date.now(),nota}:{estado,resueltoAt:Date.now()});
   }catch(e){alert('Error al actualizar la sugerencia.');btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=false);}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSugEmp();});
@@ -1374,7 +1439,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSugEmp();});
 // ---- IDA Y VUELTA ----
 let ivUnsub=null;
 function initIdaVuelta(){
-  if(!db||!isOwner) return;
+  if(!db||!canTeam) return;
   if(ivUnsub) return;
   ivUnsub=db.collection('idavuelta').orderBy('createdAt').onSnapshot(snap=>{
     const list=document.getElementById('iv-list');
@@ -1396,7 +1461,7 @@ function initIdaVuelta(){
   });
 }
 async function saveIdaVuelta(){
-  if(!isOwner||!db) return;
+  if(!canTeam||!db) return;
   const quien=document.getElementById('iv-quien').value.trim();
   const texto=document.getElementById('iv-texto').value.trim();
   if(!quien){document.getElementById('iv-quien').focus();return;}
