@@ -606,8 +606,8 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
           <div id="sugemp-hist" style="display:none;margin-top:10px"></div>
           <div class="sugemp-bulk">
             <div class="sugemp-bulk-ttl">➕ Cargar empresas para revisar</div>
-            <div class="sugemp-help" style="margin:0">Una empresa por línea, con su fuente después de una barra |. Sin fuente no se carga.</div>
-            <textarea id="bulk-nombres" rows="4" placeholder="Empresa | fuente. Ej:&#10;Empresa Ejemplo | https://www.ejemplo.com.ar&#10;Otra Empresa | CUIT 30-00000000-0"></textarea>
+            <div class="sugemp-help" style="margin:0">Una empresa por línea, con su link oficial o CUIT en la misma línea. Debajo podés agregar datos como "Teléfono: …" o "Ubicación: …". Sin fuente no se carga.</div>
+            <textarea id="bulk-nombres" rows="4" placeholder="Ej:&#10;Empresa Ejemplo https://www.ejemplo.com.ar&#10;Teléfono: +54 11 0000-0000&#10;Otra Empresa CUIT 30-00000000-0"></textarea>
             <div class="sugemp-bulk-row">
               <select id="bulk-rubro"></select>
               <input id="bulk-quien" type="text" placeholder="Tu nombre">
@@ -1383,27 +1383,37 @@ async function cargarBulk(){
   const quien=document.getElementById('bulk-quien').value.trim();
   const porQue=document.getElementById('bulk-porque').value.trim();
   const lineas=document.getElementById('bulk-nombres').value.split('\n').map(x=>x.trim()).filter(Boolean);
-  const vistos=new Set(); const items=[]; const sinFuente=[];
+  // Cada línea con link/CUIT (o con "|") es una empresa. Una línea "Dato: valor" sin link
+  // (teléfono, ubicación, contacto) se suma como nota a la empresa de arriba.
+  const vistos=new Set(); const items=[]; const sinFuente=[]; let ultima=null;
   for(const ln of lineas){
-    const i=ln.search(/[|\t]/);
-    const nombre=(i<0?ln:ln.slice(0,i)).trim(); const fuente=(i<0?'':ln.slice(i+1)).trim();
+    let nombre='', fuente='';
+    const bar=ln.search(/[|\t]/);
+    const url=ln.match(/(https?:\/\/\S+|www\.\S+)/i);
+    const cuit=ln.match(/CUIT[:\s]*[\d-]{11,13}/i);
+    if(bar>=0){ nombre=ln.slice(0,bar).trim(); fuente=ln.slice(bar+1).trim(); }
+    else if(url){ nombre=ln.replace(url[0],'').replace(/[\s\-–:]+$/,'').trim(); fuente=url[0]; }
+    else if(cuit){ nombre=ln.replace(cuit[0],'').replace(/[\s\-–:]+$/,'').trim(); fuente=cuit[0]; }
+    else if(ultima && /^[^:]{2,40}:/.test(ln)){ ultima.notas=(ultima.notas?ultima.notas+' · ':'')+ln; continue; }
+    else { nombre=ln; }
     if(!nombre||vistos.has(nombre.toLowerCase())) continue; vistos.add(nombre.toLowerCase());
-    if(fuente.length<6){sinFuente.push(nombre);continue;}
-    items.push({nombre,fuente});
+    if(fuente.length<6){sinFuente.push(nombre);ultima=null;continue;}
+    ultima={nombre,fuente,notas:''}; items.push(ultima);
   }
   const nombres=items;
-  if(!nombres.length){st.textContent=sinFuente.length?'Ninguna tiene fuente. Formato: Empresa | link o CUIT':'';document.getElementById('bulk-nombres').focus();return;}
+  if(!nombres.length){st.textContent=sinFuente.length?('Falta la fuente de: '+sinFuente.join(', ')+'. Poné en la misma línea el link al sitio oficial o el CUIT. Ej: Empresa Ejemplo https://www.ejemplo.com.ar'):'';document.getElementById('bulk-nombres').focus();return;}
   if(!rubro){document.getElementById('bulk-rubro').focus();st.textContent='Elegí una categoría.';return;}
   if(!db){st.textContent='Sin conexión a la base de datos.';return;}
   const btn=document.getElementById('bulk-btn'); btn.disabled=true; st.textContent='Enviando…';
   if(quien){try{localStorage.setItem('fvd_n',quien);}catch(e){}}
   let ok=0; const salteadas=[];
   try{
-    for(const {nombre,fuente} of nombres){
+    for(const {nombre,fuente,notas} of nombres){
       const ya=empresaExiste(nombre);
       if(ya){salteadas.push(nombre+' (ya está en '+ya[0]+')');continue;}
       if(yaPendiente(nombre)){salteadas.push(nombre+' (ya está pendiente)');continue;}
-      await db.collection('sugerencias_empresas').add({nombre,rubro,porQue,fuente,quien,estado:'pendiente',createdAt:Date.now()});
+      const pq=[porQue,notas].filter(Boolean).join(' · ');
+      await db.collection('sugerencias_empresas').add({nombre,rubro,porQue:pq,fuente,quien,estado:'pendiente',createdAt:Date.now()});
       ok++;
     }
     document.getElementById('bulk-nombres').value='';
@@ -1471,7 +1481,7 @@ function sugEmpCard(s,withActions){
     <div class="sugemp-name">${escH(s.nombre||'')}<span class="sugemp-st ${s.estado}">${escH(s.estado||'')}</span></div>
     <div class="sugemp-meta">${escH(s.rubro||'')}${s.quien?' · sugerida por '+escH(s.quien):''} · ${fmtFecha(s.createdAt)}${s.resueltoAt?' · resuelta '+fmtFecha(s.resueltoAt):''}</div>
     ${s.grupo?`<div class="sugemp-why">Grupo: ${escH(s.grupo)}</div>`:''}
-    <div class="sugemp-why">Fuente: ${s.fuente?(/^https?:\/\//.test(s.fuente)?`<a href="${escH(s.fuente)}" target="_blank" rel="noopener">${escH(s.fuente)}</a>`:escH(s.fuente)):'<b style="color:#c62828">sin fuente</b>'}</div>
+    <div class="sugemp-why">Fuente: ${s.fuente?(/^(https?:\/\/|www\.)/i.test(s.fuente)?`<a href="${escH(/^www\./i.test(s.fuente)?'https://'+s.fuente:s.fuente)}" target="_blank" rel="noopener">${escH(s.fuente)}</a>`:escH(s.fuente)):'<b style="color:#c62828">sin fuente</b>'}</div>
     ${s.porQue?`<div class="sugemp-why">${escH(s.porQue)}</div>`:''}
     ${s.nota?`<div class="sugemp-nota-txt">📝 ${escH(s.nota)}</div>`:''}
     ${withActions?`<select class="sugemp-nota" onchange="if(this.value){document.getElementById('nota_${s.id}').value=this.value;this.value='';}">
