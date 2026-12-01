@@ -1590,6 +1590,8 @@ document.getElementById('app').style.display='none';
 initDb();
 initSugEmpAdmin();
 loadVinculos();
+// Admin y colaborador ya conocen la intro: entran directo a la app
+if(canTeam){ document.getElementById('ob').style.display='none'; launchApp(); }
 </script>
 <!-- AREA DE IMPRESION (se arma al tocar Imprimir) -->
 <div id="print-area"></div>
