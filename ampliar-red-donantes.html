@@ -1372,7 +1372,7 @@ function empresaExiste(nombre){
 }
 const RUBRO_OTRO='Otro rubro (no encuentro)';
 const RUBROS_EXTRA=['Materiales de Construcción',RUBRO_OTRO];
-function listaRubros(){ return [...new Set([...Object.keys(EMPRESAS).filter(r=>r!==RUBRO_OTRO),...RUBROS_EXTRA])]; }
+function listaRubros(){ const l=[...new Set([...Object.keys(EMPRESAS),...RUBROS_EXTRA])].filter(r=>r!==RUBRO_OTRO).sort((x,y)=>x.localeCompare(y,'es',{sensitivity:'base'})); return [...l,RUBRO_OTRO]; }
 function fillRubroSelect(sel){
   if(!sel) return;
   const prev=sel.value;
