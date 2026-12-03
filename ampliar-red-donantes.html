@@ -1083,7 +1083,7 @@ function initDb(){
       snap.docs.forEach(d=>{
         const e=d.data();
         if(!e.nombre) return;
-        const rubro=e.rubro||'Otras';
+        const rubro=RUBRO_ALIAS[e.rubro]||e.rubro||'Otras';
         if(!EMPRESAS[rubro]) EMPRESAS[rubro]={c:'#888888',l:[]};
         if(!EMPRESAS[rubro].l.includes(e.nombre)) EMPRESAS[rubro].l.push(e.nombre);
       });
@@ -1372,6 +1372,7 @@ function empresaExiste(nombre){
 }
 const RUBRO_OTRO='Otro rubro (no encuentro)';
 const RUBROS_EXTRA=['Materiales de Construcción',RUBRO_OTRO];
+var RUBRO_ALIAS={'Alimentos - A mailing':'Empresas Grandes'};
 function listaRubros(){ const l=[...new Set([...Object.keys(EMPRESAS),...RUBROS_EXTRA])].filter(r=>r!==RUBRO_OTRO).sort((x,y)=>x.localeCompare(y,'es',{sensitivity:'base'})); return [...l,RUBRO_OTRO]; }
 function fillRubroSelect(sel){
   if(!sel) return;
