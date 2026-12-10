@@ -1082,6 +1082,23 @@ const isOwner=_qs.get('admin')==='FVD2025';          // Luis: administrador
 const isColab=!isOwner && _qs.get('colab')==='MATEO2026'; // Mateo: colaborador
 const canTeam=isOwner||isColab;                       // ve Ida y Vuelta y la lista de revisión
 const EMPRESAS_BASE=JSON.parse(JSON.stringify(EMPRESAS));
+let extrasDocs=null, correcciones={};
+function rebuildEmpresas(){
+  Object.keys(EMPRESAS).forEach(k=>{ if(EMPRESAS_BASE[k]) EMPRESAS[k].l=[...EMPRESAS_BASE[k].l]; else delete EMPRESAS[k]; });
+  (extrasDocs||[]).forEach(e0=>{
+    const c=e0.sugerenciaId&&correcciones[e0.sugerenciaId];
+    const nombre=c?c.nombre:e0.nombre;
+    if(!nombre) return;
+    const rs=c?[...c.rubros]:rubrosDe(e0); if(!rs.length) rs.push('Otras');
+    rs.forEach(r0=>{
+      const rubro=RUBRO_ALIAS[r0]||r0;
+      if(!EMPRESAS[rubro]) EMPRESAS[rubro]={c:'#888888',l:[]};
+      if(!EMPRESAS[rubro].l.includes(nombre)) EMPRESAS[rubro].l.push(nombre);
+    });
+  });
+  renderEmpresas();
+  updateRubroNav();
+}
 function initDb(){
   try{
     db=firebase.firestore();
@@ -1093,20 +1110,17 @@ function initDb(){
     });
     // Load extra companies added by admin
     db.collection('empresas_extra').orderBy('createdAt').onSnapshot(snap=>{
-      Object.keys(EMPRESAS).forEach(k=>{ if(EMPRESAS_BASE[k]) EMPRESAS[k].l=[...EMPRESAS_BASE[k].l]; else delete EMPRESAS[k]; });
-      snap.docs.forEach(d=>{
-        const e=d.data();
-        if(!e.nombre) return;
-        const rs=rubrosDe(e); if(!rs.length) rs.push('Otras');
-        rs.forEach(r0=>{
-          const rubro=RUBRO_ALIAS[r0]||r0;
-          if(!EMPRESAS[rubro]) EMPRESAS[rubro]={c:'#888888',l:[]};
-          if(!EMPRESAS[rubro].l.includes(e.nombre)) EMPRESAS[rubro].l.push(e.nombre);
-        });
-      });
-      renderEmpresas();
-      updateRubroNav();
+      extrasDocs=snap.docs.map(d=>d.data());
+      rebuildEmpresas();
     });
+    // Correcciones de Luis sobre empresas aprobadas: se guardan en la sugerencia
+    // (nombreFinal / rubrosFinal + editadoAt) porque la base no deja editar empresas_extra.
+    db.collection('sugerencias_empresas').onSnapshot(snap=>{
+      const m={};
+      snap.docs.forEach(d=>{const x=d.data(); if(x.estado==='aprobada'&&x.editadoAt&&x.nombreFinal) m[d.id]={nombre:x.nombreFinal,rubros:(Array.isArray(x.rubrosFinal)&&x.rubrosFinal.length)?x.rubrosFinal:[x.rubroFinal||'Otras']};});
+      correcciones=m;
+      if(extrasDocs) rebuildEmpresas();
+    },()=>{});
   }catch(e){showBanner(true);}
 }
 // Show admin-only UI if owner (tab + empresa section shown in launchApp)
@@ -1561,11 +1575,7 @@ async function guardarEdicionSugEmp(id,btn){
   try{
     const nota=v('e2nota_');
     if(ap){
-      let q=await db.collection('empresas_extra').where('sugerenciaId','==',id).get();
-      if(q.empty) q=await db.collection('empresas_extra').where('nombre','==',nombreViejo).get();
-      if(q.empty){ err.textContent='No encontré la empresa en la lista para actualizarla.'; btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=false); return; }
-      for(const d of q.docs) await d.ref.update({nombre,rubro:rubros[0],rubros});
-      await db.collection('sugerencias_empresas').doc(id).update({nombreFinal:nombre,rubroFinal:rubros[0],rubrosFinal:rubros,nota});
+      await db.collection('sugerencias_empresas').doc(id).update({nombreFinal:nombre,rubroFinal:rubros[0],rubrosFinal:rubros,nota,editadoAt:Date.now()});
     }else{
       await db.collection('sugerencias_empresas').doc(id).update({nombre,rubro:rubros[0],rubros,nota});
     }
