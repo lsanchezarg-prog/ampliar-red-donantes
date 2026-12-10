@@ -321,6 +321,18 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
 .sugemp-edit-ttl{font-size:11px;font-weight:700;color:var(--fg2);margin-top:10px;text-transform:uppercase;letter-spacing:.05em}
 .sugemp-err{font-size:12px;color:#c62828;min-height:0;margin-top:4px}
 .sugemp-help{font-size:12px;color:var(--fg2);margin:-4px 0 10px;line-height:1.5}
+.rub-multi{max-height:190px;overflow:auto;border:1px solid var(--bdr);border-radius:7px;padding:6px 10px;background:var(--bg);box-sizing:border-box;width:100%}
+.rub-multi.sugemp-nota{margin-top:8px}
+.rub-multi label{display:flex;gap:10px;align-items:center;font-size:13px;padding:5px 6px;border-radius:6px;cursor:pointer;color:var(--fg);font-weight:400}
+.rub-multi label:hover{background:rgba(212,163,74,.08)}
+.rub-multi label.on{background:rgba(212,163,74,.16);font-weight:600}
+.rub-multi .rub-sep{border-top:1px dashed var(--bdr);margin:4px 0}
+.field .rub-multi label{text-transform:none;letter-spacing:normal;font-size:13px;color:var(--fg);font-weight:400;margin:0}
+.rub-multi input[type=checkbox]{-webkit-appearance:none;appearance:none;width:18px;height:18px;min-width:18px;padding:0;margin:0;flex:none;border:2px solid var(--fg2);border-radius:4px;background:var(--bg);cursor:pointer;display:inline-grid;place-content:center}
+.rub-multi input[type=checkbox]::after{content:'';width:10px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px);display:none}
+.rub-multi input[type=checkbox]:checked{background:var(--gold);border-color:var(--gold)}
+.rub-multi input[type=checkbox]:checked::after{display:block}
+.rub-hint{font-size:11px;color:var(--fg2);margin-top:4px}
 .sugemp-nota{width:100%;margin-top:8px;padding:7px 10px;border-radius:7px;border:1px solid var(--bdr);background:var(--bg);color:var(--fg);font-size:12px;font-family:inherit;outline:none}
 .sugemp-nota-txt{font-size:12px;margin-top:6px;padding:6px 9px;border-radius:6px;background:var(--gold-lt);border-left:3px solid var(--gold)}
 .sugemp-rev{font-size:12px;margin-top:6px;padding:6px 9px;border-radius:6px;background:#eef3fb;border-left:3px solid #2E75B6;line-height:1.4}.sugemp-rev.activa{background:#fdecea;border-color:#c62828}.sugemp-rev.dormida{background:#fff6e0;border-color:#ED7D31}.sugemp-rev.verificar{background:#f3e9f7;border-color:#7030A0}.sugemp-rev.nueva{background:#e8f5e9;border-color:#2e7d32}
@@ -543,7 +555,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
 <div class="ov" id="ov-sugemp" onclick="if(event.target===this)closeSugEmp()">
 <div class="modal"><div class="m-hdr"><div><div class="m-company">Sugerir empresa nueva</div><div class="m-rubro" style="font-size:12px;color:var(--gold)">Luis la revisa y, si la aprueba, se suma a la lista</div></div><button class="m-close" onclick="closeSugEmp()">✕</button></div><div class="m-body">
 <div class="field"><label>Nombre de la empresa</label><input id="sugemp-nombre" type="text" placeholder="Ej: Acme SA"></div>
-<div class="field"><label>Categoría</label><select id="sugemp-rubro"></select></div>
+<div class="field"><label>Categoría (podés marcar varias)</label><div class="rub-multi" id="sugemp-rubro"></div></div>
 <div class="field"><label>Fuente que confirma que existe en Argentina (obligatoria)</label><input id="sugemp-fuente" type="text" placeholder="Link al sitio oficial .com.ar, CUIT o nota de prensa local"></div>
 <div class="field"><label>Grupo económico al que pertenece (si es una marca)</label><input id="sugemp-grupo" type="text" placeholder="Ej: la marca Cannon es de Bitali (Grupo Piero)"></div>
 <div class="field"><label>¿Por qué la sugerís? (opcional)</label><textarea id="sugemp-porque" rows="2" placeholder="Ej: tienen programa de RSE, conozco al gerente…"></textarea></div>
@@ -611,8 +623,9 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--
             <div class="sugemp-bulk-ttl">➕ Cargar empresas para revisar</div>
             <div class="sugemp-help" style="margin:0">Una empresa por línea, con su link oficial o CUIT en la misma línea. Debajo podés agregar datos como "Teléfono: …" o "Ubicación: …". Sin fuente no se carga.</div>
             <textarea id="bulk-nombres" rows="4" placeholder="Ej:&#10;Empresa Ejemplo https://www.ejemplo.com.ar&#10;Teléfono: +54 11 0000-0000&#10;Otra Empresa CUIT 30-00000000-0"></textarea>
+            <div class="rub-multi" id="bulk-rubro"></div>
+            <div class="rub-hint">Marcá uno o más rubros (se aplican a todas las empresas de la carga).</div>
             <div class="sugemp-bulk-row">
-              <select id="bulk-rubro"></select>
               <input id="bulk-quien" type="text" placeholder="Tu nombre">
             </div>
             <input id="bulk-porque" type="text" placeholder="Comentario (opcional, se aplica a todas)">
@@ -897,9 +910,9 @@ function renderEmpresas(){
   rnav.innerHTML=''; rcont.innerHTML='';
   RUBRO_KEYS=Object.keys(EMPRESAS);
   const selR=RUBRO_KEYS[curRubroIdx]||RUBRO_KEYS[0];
-  let total=0;
+  const unicas=new Set();
   for(const [rubro,{c,l}] of Object.entries(EMPRESAS)){
-    total+=l.length;
+    l.forEach(x=>unicas.add(x.toLowerCase()));
     const first=(rubro===selR);
     const btn=document.createElement('button');
     btn.className='rnav-btn'+(first?' sel':'');
@@ -922,7 +935,7 @@ function renderEmpresas(){
     }).join('')}</div>`;
     rcont.appendChild(sec);
   }
-  const t=document.getElementById('emp-total'); if(t) t.textContent=total+' empresas';
+  const t=document.getElementById('emp-total'); if(t) t.textContent=unicas.size+' empresas';
   try{ if(canTeam) fillRubroSelect(document.getElementById('bulk-rubro')); }catch(e){}
   applyBadges();
 }
@@ -931,8 +944,7 @@ let curRubroIdx = 0;
 let badgeCounts = {};
 function applyBadges(){
   Object.entries(badgeCounts).forEach(([id,n])=>{
-    const b=document.getElementById('badge_'+id);
-    if(b){b.textContent=n;b.classList.toggle('show',n>0);}
+    document.querySelectorAll('[id="badge_'+id+'"]').forEach(b=>{b.textContent=n;b.classList.toggle('show',n>0);});
   });
 }
 function selRubro(r){
@@ -1069,6 +1081,7 @@ const _qs=new URLSearchParams(window.location.search);
 const isOwner=_qs.get('admin')==='FVD2025';          // Luis: administrador
 const isColab=!isOwner && _qs.get('colab')==='MATEO2026'; // Mateo: colaborador
 const canTeam=isOwner||isColab;                       // ve Ida y Vuelta y la lista de revisión
+const EMPRESAS_BASE=JSON.parse(JSON.stringify(EMPRESAS));
 function initDb(){
   try{
     db=firebase.firestore();
@@ -1080,12 +1093,16 @@ function initDb(){
     });
     // Load extra companies added by admin
     db.collection('empresas_extra').orderBy('createdAt').onSnapshot(snap=>{
+      Object.keys(EMPRESAS).forEach(k=>{ if(EMPRESAS_BASE[k]) EMPRESAS[k].l=[...EMPRESAS_BASE[k].l]; else delete EMPRESAS[k]; });
       snap.docs.forEach(d=>{
         const e=d.data();
         if(!e.nombre) return;
-        const rubro=RUBRO_ALIAS[e.rubro]||e.rubro||'Otras';
-        if(!EMPRESAS[rubro]) EMPRESAS[rubro]={c:'#888888',l:[]};
-        if(!EMPRESAS[rubro].l.includes(e.nombre)) EMPRESAS[rubro].l.push(e.nombre);
+        const rs=rubrosDe(e); if(!rs.length) rs.push('Otras');
+        rs.forEach(r0=>{
+          const rubro=RUBRO_ALIAS[r0]||r0;
+          if(!EMPRESAS[rubro]) EMPRESAS[rubro]={c:'#888888',l:[]};
+          if(!EMPRESAS[rubro].l.includes(e.nombre)) EMPRESAS[rubro].l.push(e.nombre);
+        });
       });
       renderEmpresas();
       updateRubroNav();
@@ -1374,8 +1391,33 @@ const RUBRO_OTRO='Otro rubro (no encuentro)';
 const RUBROS_EXTRA=['Materiales de Construcción',RUBRO_OTRO];
 var RUBRO_ALIAS={'Alimentos - A mailing':'Empresas Grandes'};
 function listaRubros(){ const l=[...new Set([...Object.keys(EMPRESAS),...RUBROS_EXTRA])].filter(r=>r!==RUBRO_OTRO).sort((x,y)=>x.localeCompare(y,'es',{sensitivity:'base'})); return [...l,RUBRO_OTRO]; }
+// Rubros múltiples: se guarda "rubros" (lista) y "rubro" (el primero) para compatibilidad.
+function rubrosDe(s){ if(!s) return []; if(Array.isArray(s.rubros)&&s.rubros.length) return s.rubros.filter(Boolean); return s.rubro?[s.rubro]:[]; }
+function fillRubroMulti(box,selected){
+  if(!box) return;
+  selected=(selected||[]).filter(Boolean);
+  const lista=listaRubros();
+  const extra=selected.filter(r=>!lista.includes(r));
+  box.innerHTML=[...lista.filter(r=>r!==RUBRO_OTRO),...extra,RUBRO_OTRO].map(r=>`<label><input type="checkbox" value="${escH(r)}"${selected.includes(r)?' checked':''}><span>${escH(r)}</span></label>`).join('');
+  box._orden=[...box.querySelectorAll('label')];
+  if(!box._wired){ box._wired=true; box.addEventListener('change',()=>ordenarRubroMulti(box)); }
+  ordenarRubroMulti(box);
+}
+// Los tildados suben arriba de todo (en el orden de la lista); el resto queda debajo.
+function ordenarRubroMulti(box){
+  const labels=box._orden||[...box.querySelectorAll('label')];
+  const on=labels.filter(l=>l.querySelector('input').checked), off=labels.filter(l=>!l.querySelector('input').checked);
+  box.querySelectorAll('.rub-sep').forEach(x=>x.remove());
+  labels.forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
+  on.forEach(l=>box.appendChild(l));
+  if(on.length&&off.length){const sep=document.createElement('div');sep.className='rub-sep';box.appendChild(sep);}
+  off.forEach(l=>box.appendChild(l));
+  box.scrollTop=0;
+}
+function getRubrosMulti(box){ return box?[...box.querySelectorAll('input[type=checkbox]:checked')].map(i=>i.value):[]; }
 function fillRubroSelect(sel){
   if(!sel) return;
+  if(sel.classList&&sel.classList.contains('rub-multi')){ fillRubroMulti(sel,getRubrosMulti(sel)); return; }
   const prev=sel.value;
   sel.innerHTML='<option value="">Elegí una categoría…</option>'+listaRubros().map(r=>`<option value="${escH(r)}">${escH(r)}</option>`).join('');
   if(prev) sel.value=prev;
@@ -1386,7 +1428,8 @@ function yaPendiente(nombre){
 }
 async function cargarBulk(){
   const st=document.getElementById('bulk-status');
-  const rubro=document.getElementById('bulk-rubro').value;
+  const rubros=getRubrosMulti(document.getElementById('bulk-rubro'));
+  const rubro=rubros[0]||'';
   const quien=document.getElementById('bulk-quien').value.trim();
   const porQue=document.getElementById('bulk-porque').value.trim();
   const lineas=document.getElementById('bulk-nombres').value.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -1409,7 +1452,7 @@ async function cargarBulk(){
   }
   const nombres=items;
   if(!nombres.length){st.textContent=sinFuente.length?('Falta la fuente de: '+sinFuente.join(', ')+'. Poné en la misma línea el link al sitio oficial o el CUIT. Ej: Empresa Ejemplo https://www.ejemplo.com.ar'):'';document.getElementById('bulk-nombres').focus();return;}
-  if(!rubro){document.getElementById('bulk-rubro').focus();st.textContent='Elegí una categoría.';return;}
+  if(!rubros.length){st.textContent='Marcá al menos una categoría.';return;}
   if(!db){st.textContent='Sin conexión a la base de datos.';return;}
   const btn=document.getElementById('bulk-btn'); btn.disabled=true; st.textContent='Enviando…';
   if(quien){try{localStorage.setItem('fvd_n',quien);}catch(e){}}
@@ -1420,7 +1463,7 @@ async function cargarBulk(){
       if(ya){salteadas.push(nombre+' (ya está en '+ya[0]+')');continue;}
       if(yaPendiente(nombre)){salteadas.push(nombre+' (ya está pendiente)');continue;}
       const pq=[porQue,notas].filter(Boolean).join(' · ');
-      await db.collection('sugerencias_empresas').add({nombre,rubro,porQue:pq,fuente,quien,estado:'pendiente',createdAt:Date.now()});
+      await db.collection('sugerencias_empresas').add({nombre,rubro,rubros,porQue:pq,fuente,quien,estado:'pendiente',createdAt:Date.now()});
       ok++;
     }
     document.getElementById('bulk-nombres').value='';
@@ -1431,8 +1474,8 @@ async function cargarBulk(){
 }
 function openSugEmp(){
   const sel=document.getElementById('sugemp-rubro');
-  fillRubroSelect(sel); sel.value='';
-  const cur=RUBRO_KEYS[curRubroIdx]; if(cur) sel.value=cur;
+  const cur=RUBRO_KEYS[curRubroIdx];
+  fillRubroMulti(sel,cur?[cur]:[]);
   try{const n=localStorage.getItem('fvd_n');if(n)document.getElementById('sugemp-quien').value=n;}catch(e){}
   document.getElementById('sugemp-nombre').value='';
   document.getElementById('sugemp-porque').value='';
@@ -1450,14 +1493,15 @@ function closeSugEmp(){
 }
 async function saveSugEmp(){
   const nombre=document.getElementById('sugemp-nombre').value.trim();
-  const rubro=document.getElementById('sugemp-rubro').value;
+  const rubros=getRubrosMulti(document.getElementById('sugemp-rubro'));
+  const rubro=rubros[0]||'';
   const porQue=document.getElementById('sugemp-porque').value.trim();
   const fuente=document.getElementById('sugemp-fuente').value.trim();
   const grupo=document.getElementById('sugemp-grupo').value.trim();
   const quien=document.getElementById('sugemp-quien').value.trim();
   const st=document.getElementById('sugemp-status');
   if(!nombre){document.getElementById('sugemp-nombre').focus();return;}
-  if(!rubro){document.getElementById('sugemp-rubro').focus();return;}
+  if(!rubros.length){st.textContent='Marcá al menos una categoría.';st.style.display='block';return;}
   if(fuente.length<6){st.textContent='Falta la fuente: un link, CUIT o nota que confirme que existe en Argentina.';st.style.display='block';document.getElementById('sugemp-fuente').focus();return;}
   const ya=empresaExiste(nombre);
   if(ya){st.textContent='⚠️ "'+nombre+'" ya está en la lista ('+ya[0]+').';st.style.display='block';return;}
@@ -1467,7 +1511,7 @@ async function saveSugEmp(){
   btn.disabled=true; st.textContent='Enviando…'; st.style.display='block';
   try{
     if(quien){try{localStorage.setItem('fvd_n',quien);}catch(e){}}
-    await db.collection('sugerencias_empresas').add({nombre,rubro,porQue,fuente,grupo,quien,estado:'pendiente',createdAt:Date.now()});
+    await db.collection('sugerencias_empresas').add({nombre,rubro,rubros,porQue,fuente,grupo,quien,estado:'pendiente',createdAt:Date.now()});
     st.textContent='✓ ¡Gracias! Tu sugerencia quedó pendiente de aprobación.';
     setTimeout(()=>closeSugEmp(),1800);
   }catch(e){st.textContent='Error al enviar. Intentá de nuevo.';btn.disabled=false;}
@@ -1483,20 +1527,71 @@ function initSugEmpAdmin(){
 function fmtFecha(ts){if(!ts)return'';const d=ts.toDate?ts.toDate():new Date(ts);if(isNaN(d))return'';return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});}
 const MOTIVOS_OK=['No está en Salesforce, avanzá','Está en Salesforce pero sin actividad reciente, avanzá'];
 const MOTIVOS_NO=['Ya es donante activo en Salesforce','Ya fue contactada antes','No es un rubro interesante','Ya la analizamos antes','Empresa muy chica o sin operación en Argentina'];
+let sugEmpEdit=new Set();
+function sugEmpEditForm(s){
+  const ap=s.estado==='aprobada';
+  const nom=ap?(s.nombreFinal||s.nombre||''):(s.nombre||'');
+  const rs=ap&&Array.isArray(s.rubrosFinal)&&s.rubrosFinal.length?s.rubrosFinal:(ap&&s.rubroFinal?[s.rubroFinal]:rubrosDe(s));
+  return `<div class="sugemp-edit-ttl">Editar ${ap?'empresa aprobada (se actualiza en la lista)':'sugerencia rechazada'}:</div>
+    <input class="sugemp-nota" id="e2nom_${s.id}" type="text" value="${escH(nom)}" placeholder="Nombre">
+    <div class="rub-multi sugemp-nota" id="e2rub_${s.id}" data-sel="${escH(JSON.stringify(rs))}"></div>
+    <input class="sugemp-nota" id="e2new_${s.id}" type="text" placeholder="…o escribí rubros nuevos (separados por coma)">
+    <input class="sugemp-nota" id="e2nota_${s.id}" type="text" value="${escH(s.nota||'')}" placeholder="Nota para Mateo">
+    <div class="sugemp-err" id="e2err_${s.id}"></div>
+    <div class="sugemp-act">
+      <button class="btn-ok" onclick="guardarEdicionSugEmp('${s.id}',this)">Guardar cambios</button>
+      ${ap?'':`<button class="btn-no" style="color:var(--gold);border-color:var(--gold)" onclick="reabrirSugEmp('${s.id}',this)">↩ Volver a pendiente</button>`}
+      <button class="btn-no" style="color:var(--fg2);border-color:var(--bdr)" onclick="sugEmpEdit.delete('${s.id}');renderSugEmp()">Cancelar</button></div>`;
+}
+function editSugEmp(id){ sugEmpEdit.add(id); document.getElementById('sugemp-hist').style.display='block'; renderSugEmp(); }
+async function guardarEdicionSugEmp(id,btn){
+  if(!isOwner||!db) return;
+  const s=sugEmpDocs.find(x=>x.id===id); if(!s) return;
+  const err=document.getElementById('e2err_'+id); err.textContent='';
+  const v=x=>{const el=document.getElementById(x+id);return el?el.value.trim():'';};
+  const nombre=v('e2nom_');
+  const nuevos=v('e2new_').split(',').map(x=>x.trim()).filter(Boolean);
+  const rubros=[...new Set([...getRubrosMulti(document.getElementById('e2rub_'+id)),...nuevos])].filter(r=>r&&r!==RUBRO_OTRO);
+  if(!nombre){err.textContent='Falta el nombre.';return;}
+  if(!rubros.length){err.textContent='Marcá al menos un rubro.';return;}
+  const ap=s.estado==='aprobada';
+  const nombreViejo=ap?(s.nombreFinal||s.nombre):s.nombre;
+  if(ap&&nombre.toLowerCase()!==(nombreViejo||'').toLowerCase()){const ya=empresaExiste(nombre); if(ya){err.textContent='"'+nombre+'" ya está en la lista ('+ya[0]+').';return;}}
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    const nota=v('e2nota_');
+    if(ap){
+      let q=await db.collection('empresas_extra').where('sugerenciaId','==',id).get();
+      if(q.empty) q=await db.collection('empresas_extra').where('nombre','==',nombreViejo).get();
+      if(q.empty){ err.textContent='No encontré la empresa en la lista para actualizarla.'; btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=false); return; }
+      for(const d of q.docs) await d.ref.update({nombre,rubro:rubros[0],rubros});
+      await db.collection('sugerencias_empresas').doc(id).update({nombreFinal:nombre,rubroFinal:rubros[0],rubrosFinal:rubros,nota});
+    }else{
+      await db.collection('sugerencias_empresas').doc(id).update({nombre,rubro:rubros[0],rubros,nota});
+    }
+    sugEmpEdit.delete(id); renderSugEmp();
+  }catch(e){ err.textContent='No se pudo guardar ('+(e.code||'error')+').'; btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=false); }
+}
+async function reabrirSugEmp(id,btn){
+  if(!isOwner||!db) return;
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{ await db.collection('sugerencias_empresas').doc(id).update({estado:'pendiente',resueltoAt:firebase.firestore.FieldValue.delete()}); sugEmpEdit.delete(id); }
+  catch(e){ const err=document.getElementById('e2err_'+id); if(err) err.textContent='No se pudo reabrir ('+(e.code||'error')+').'; btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=false); }
+}
 function sugEmpCard(s,withActions){
   return `<div class="sugemp-card">
     <div class="sugemp-name">${escH(s.nombre||'')}<span class="sugemp-st ${s.estado}">${escH(s.estado||'')}</span></div>
-    <div class="sugemp-meta">${escH(s.rubro||'')}${s.quien?' · sugerida por '+escH(s.quien):''} · ${fmtFecha(s.createdAt)}${s.resueltoAt?' · resuelta '+fmtFecha(s.resueltoAt):''}</div>
+    <div class="sugemp-meta">${escH(rubrosDe(s).join(' · '))}${s.quien?' · sugerida por '+escH(s.quien):''} · ${fmtFecha(s.createdAt)}${s.resueltoAt?' · resuelta '+fmtFecha(s.resueltoAt):''}</div>
     ${s.grupo?`<div class="sugemp-why">Grupo: ${escH(s.grupo)}</div>`:''}
     <div class="sugemp-why">Fuente: ${s.fuente?(/^(https?:\/\/|www\.)/i.test(s.fuente)?`<a href="${escH(/^www\./i.test(s.fuente)?'https://'+s.fuente:s.fuente)}" target="_blank" rel="noopener">${escH(s.fuente)}</a>`:escH(s.fuente)):'<b style="color:#c62828">sin fuente</b>'}</div>
     ${s.porQue?`<div class="sugemp-why">${escH(s.porQue)}</div>`:''}
     ${s.nota?`<div class="sugemp-nota-txt">📝 ${escH(s.nota)}</div>`:''}
     ${isOwner&&s.revSF?`<div class="sugemp-rev ${escH(s.revSF.tipo||'')}"><b>🔎 Salesforce${s.revSF.fecha?' ('+escH(s.revSF.fecha)+')':''}:</b> ${escH(s.revSF.texto||'')}</div>`:''}
-    ${s.estado==='aprobada'&&s.nombreFinal&&(s.nombreFinal!==s.nombre||s.rubroFinal!==s.rubro)?`<div class="sugemp-why"><b>Aprobada como:</b> ${escH(s.nombreFinal)} · ${escH(s.rubroFinal||'')}</div>`:''}
+    ${s.estado==='aprobada'&&s.nombreFinal&&(s.nombreFinal!==s.nombre||(s.rubrosFinal||[s.rubroFinal]).join('|')!==rubrosDe(s).join('|'))?`<div class="sugemp-why"><b>Aprobada como:</b> ${escH(s.nombreFinal)} · ${escH((s.rubrosFinal||[s.rubroFinal]).filter(Boolean).join(' · '))}</div>`:''}
     ${withActions?`<div class="sugemp-edit-ttl">Antes de aprobar podés corregir:</div>
     <input class="sugemp-nota" id="ednom_${s.id}" type="text" value="${escH(s.nombre||'')}" placeholder="Nombre (ej: Grupo, con la marca entre paréntesis)">
-    <select class="sugemp-nota" id="edrub_${s.id}">${listaRubros().map(r=>`<option value="${escH(r)}"${r===s.rubro?' selected':''}>${escH(r)}</option>`).join('')}${listaRubros().includes(s.rubro)||!s.rubro?'':`<option value="${escH(s.rubro)}" selected>${escH(s.rubro)}</option>`}</select>
-    <input class="sugemp-nota" id="ednew_${s.id}" type="text" placeholder="…o escribí un rubro nuevo">
+    <div class="rub-multi sugemp-nota" id="edrub_${s.id}" data-sel="${escH(JSON.stringify(rubrosDe(s)))}"></div>
+    <input class="sugemp-nota" id="ednew_${s.id}" type="text" placeholder="…o escribí rubros nuevos (separados por coma)">
     <div class="sugemp-err" id="err_${s.id}"></div>
     <select class="sugemp-nota" onchange="if(this.value){document.getElementById('nota_${s.id}').value=this.value;this.value='';}">
       <option value="">Motivo rápido…</option>
@@ -1507,9 +1602,12 @@ function sugEmpCard(s,withActions){
     <div class="sugemp-act">
       <button class="btn-ok" onclick="resolverSugEmp('${s.id}','aprobada',this)">✓ Aprobar</button>
       <button class="btn-no" onclick="resolverSugEmp('${s.id}','rechazada',this)">✕ Rechazar</button></div>`:''}
+    ${isOwner&&!withActions&&s.estado!=='pendiente'?(sugEmpEdit.has(s.id)?sugEmpEditForm(s):`<button class="sugemp-hist-btn" onclick="editSugEmp('${s.id}')">✏️ Editar</button>`):''}
   </div>`;
 }
 function renderSugEmp(){
+  const prevSel={};
+  document.querySelectorAll('#sugemp-pend .rub-multi,#sugemp-hist .rub-multi').forEach(b=>{prevSel[b.id]=getRubrosMulti(b);});
   const pend=sugEmpDocs.filter(s=>s.estado==='pendiente');
   const hist=sugEmpDocs.filter(s=>s.estado!=='pendiente');
   document.getElementById('sugemp-count').textContent=pend.length;
@@ -1518,6 +1616,7 @@ function renderSugEmp(){
     :'Las empresas que cargues quedan pendientes hasta que Luis las chequee en Salesforce. Acá ves cómo quedó cada una.';
   document.getElementById('sugemp-pend').innerHTML=pend.length?pend.map(s=>sugEmpCard(s,isOwner)).join(''):'<div style="color:var(--fg2);font-size:12px">No hay empresas pendientes.</div>';
   document.getElementById('sugemp-hist').innerHTML=hist.length?hist.map(s=>sugEmpCard(s,false)).join(''):'<div style="color:var(--fg2);font-size:12px">Todavía no hay sugerencias resueltas.</div>';
+  document.querySelectorAll('#sugemp-pend .rub-multi,#sugemp-hist .rub-multi').forEach(b=>{let sel=prevSel[b.id];if(!sel){try{sel=JSON.parse(b.dataset.sel||'[]');}catch(e){sel=[];}}fillRubroMulti(b,sel);});
   document.getElementById('sugemp-hist-btn').textContent=(document.getElementById('sugemp-hist').style.display==='none'?'Ver historial ▾':'Ocultar historial ▴')+' ('+hist.length+')';
 }
 function toggleSugEmpHist(){
@@ -1531,21 +1630,25 @@ async function resolverSugEmp(id,estado,btn){
   const err=document.getElementById('err_'+id); if(err) err.textContent='';
   const v=x=>{const el=document.getElementById(x+id);return el?el.value.trim():'';};
   const nombreF=v('ednom_')||s.nombre;
-  const rubroF=v('ednew_')||v('edrub_')||s.rubro||'';
+  const boxR=document.getElementById('edrub_'+id);
+  const marcados=boxR?getRubrosMulti(boxR):rubrosDe(s);
+  const nuevos=v('ednew_').split(',').map(x=>x.trim()).filter(Boolean);
+  const rubrosF=[...new Set([...marcados,...nuevos])].filter(r=>r&&r!==RUBRO_OTRO);
+  const rubroF=rubrosF[0]||'';
   if(estado==='aprobada'){
-    if(!rubroF||rubroF===RUBRO_OTRO){ if(err) err.textContent='Elegí un rubro (o escribí uno nuevo) antes de aprobar.'; return; }
+    if(!rubrosF.length){ if(err) err.textContent='Marcá al menos un rubro (o escribí uno nuevo) antes de aprobar.'; return; }
     const ya=empresaExiste(nombreF);
     if(ya){ if(err) err.textContent='"'+nombreF+'" ya está en la lista ('+ya[0]+'). Rechazala o cambiá el nombre.'; return; }
   }
   btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
     if(estado==='aprobada'){
-      await db.collection('empresas_extra').add({nombre:nombreF,rubro:rubroF,createdAt:Date.now(),sugerenciaId:id,fuente:s.fuente||''});
+      await db.collection('empresas_extra').add({nombre:nombreF,rubro:rubroF,rubros:rubrosF,createdAt:Date.now(),sugerenciaId:id,fuente:s.fuente||''});
     }
     const nota=v('nota_');
     const upd={estado,resueltoAt:Date.now()};
     if(nota) upd.nota=nota;
-    if(estado==='aprobada'){ upd.nombreFinal=nombreF; upd.rubroFinal=rubroF; }
+    if(estado==='aprobada'){ upd.nombreFinal=nombreF; upd.rubroFinal=rubroF; upd.rubrosFinal=rubrosF; }
     await db.collection('sugerencias_empresas').doc(id).update(upd);
   }catch(e){alert('Error al actualizar la sugerencia.');btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=false);}
 }
